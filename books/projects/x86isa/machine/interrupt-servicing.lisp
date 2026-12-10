@@ -73,7 +73,7 @@
                                    check-alignment?
                                    x86
                                    :check-canonicity t))
-       ((when flg) (!!ms-fresh :stack-writing-error flg))
+       ((when flg) (stack-access-error ctx flg x86))
        (x86 (write-*sp proc-mode new-rsp x86)))
       x86))
 
