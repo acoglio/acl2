@@ -98,6 +98,8 @@
 
   :parents (one-byte-opcodes)
 
+  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
+
   :short "PUSH: 50+rw/rd"
 
   :long "<p>Op/En: O</p>
@@ -157,6 +159,8 @@
 (def-inst x86-push-Ev
 
   :parents (one-byte-opcodes)
+
+  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
 
   :short "PUSH: FF /6 r/m"
 
@@ -315,6 +319,8 @@
     x86))
 
 (def-inst x86-push-segment-register
+
+  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
 
   :parents (one-byte-opcodes two-byte-opcodes)
 
@@ -692,7 +698,8 @@
   ;; #x9C: Op/En: NP
   :parents (one-byte-opcodes)
 
-  :guard-hints (("Goal" :in-theory (e/d (riml08 riml32) ())))
+  :guard-hints (("Goal" :in-theory (e/d (riml08 riml32) ())
+                       :cases ((equal proc-mode #.*64-bit-mode*))))
 
   :returns (x86 x86p
                 :hyp (x86p x86)

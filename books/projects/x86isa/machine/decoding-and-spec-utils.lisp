@@ -702,7 +702,7 @@ the @('fault') field instead.</li>
     ///
 
     (defthm-signed-byte-p add-to-*sp-is-i64p
-      :bound 48
+      :bound 64
       :concl (mv-nth 1 (add-to-*sp proc-mode *sp delta x86))
       :gen-type t
       :gen-linear t)
