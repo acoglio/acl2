@@ -310,7 +310,7 @@
                       x86
                       :mem-ptr? nil
                       :check-canonicity t))
-       ((when flg1) (!!ms-fresh :wme-size-opt flg))
+       ((when flg1) (!!ms-fresh :wme-size-opt flg1))
 
        (x86 (write-*sp proc-mode new-rsp x86))
        (x86 (write-*ip proc-mode temp-rip x86)))
@@ -444,7 +444,7 @@
          proc-mode operand-size rsp #.*ss* :r (alignment-checking-enabled-p x86) x86
          :mem-ptr? nil
          :check-canonicity t))
-       ((when flg0) (!!ms-fresh :rme-size-opt flg))
+       ((when flg0) (!!ms-fresh :rme-size-opt flg0))
 
        ;; See "Z" in http://ref.x86asm.net/geek.html#x58.
        (reg (logand opcode #x07))
@@ -515,7 +515,7 @@
         (rme-size-opt proc-mode operand-size rsp #.*ss* :r check-alignment? x86
                   :mem-ptr? nil
                   :check-canonicity t))
-       ((when flg0) (!!ms-fresh :rme-size-opt flg))
+       ((when flg0) (!!ms-fresh :rme-size-opt flg0))
 
        ;; Compute the effective address to read the displacement (if any),
        ;; so that decoding faults are detected before any state update.
@@ -834,7 +834,7 @@
          proc-mode operand-size rsp #.*ss* :r (alignment-checking-enabled-p x86) x86
          :mem-ptr? nil
          :check-canonicity t))
-       ((when flg0) (!!ms-fresh :rme-size-opt flg))
+       ((when flg0) (!!ms-fresh :rme-size-opt flg0))
 
        ((the (unsigned-byte 32) val)
         ;; All reserved bits should be unaffected.  This ensures that the bit 1
