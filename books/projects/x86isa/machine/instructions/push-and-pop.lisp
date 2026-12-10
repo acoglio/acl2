@@ -98,8 +98,6 @@
 
   :parents (one-byte-opcodes)
 
-  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
-
   :short "PUSH: 50+rw/rd"
 
   :long "<p>Op/En: O</p>
@@ -143,12 +141,13 @@
        ((mv flg x86)
         (wme-size-opt proc-mode
                       operand-size
-                      (the (signed-byte #.*max-linear-address-size*) new-rsp)
+                      new-rsp
                       #.*ss*
                       val
                       (alignment-checking-enabled-p x86)
                       x86
-                      :mem-ptr? nil))
+                      :mem-ptr? nil
+                      :check-canonicity t))
        ((when flg) (!!ms-fresh :wme-size-opt flg))
 
        (x86 (write-*sp proc-mode new-rsp x86))
@@ -159,8 +158,6 @@
 (def-inst x86-push-Ev
 
   :parents (one-byte-opcodes)
-
-  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
 
   :short "PUSH: FF /6 r/m"
 
@@ -224,12 +221,13 @@
        ((mv flg x86)
         (wme-size-opt proc-mode
                       operand-size
-                      (the (signed-byte #.*max-linear-address-size*) new-rsp)
+                      new-rsp
                       #.*ss*
                       E
                       (alignment-checking-enabled-p x86)
                       x86
-                      :mem-ptr? nil))
+                      :mem-ptr? nil
+                      :check-canonicity t))
        ((when flg) (!!ms-fresh :wme-size-opt flg))
 
        (x86 (write-*sp proc-mode new-rsp x86))
@@ -310,7 +308,8 @@
                                   (the (signed-byte 32) imm)))
                       (alignment-checking-enabled-p x86)
                       x86
-                      :mem-ptr? nil))
+                      :mem-ptr? nil
+                      :check-canonicity t))
        ((when flg1) (!!ms-fresh :wme-size-opt flg))
 
        (x86 (write-*sp proc-mode new-rsp x86))
@@ -319,8 +318,6 @@
     x86))
 
 (def-inst x86-push-segment-register
-
-  :guard-hints (("Goal" :cases ((equal proc-mode #.*64-bit-mode*))))
 
   :parents (one-byte-opcodes two-byte-opcodes)
 
@@ -392,12 +389,13 @@
                       ;; bits the 16-bit value is zero-extended. See the
                       ;; documentation of this function, above.
                       (if (= operand-size 4) 2 operand-size)
-                      (the (signed-byte #.*max-linear-address-size*) new-rsp)
+                      new-rsp
                       #.*ss*
                       val
                       (alignment-checking-enabled-p x86)
                       x86
-                      :mem-ptr? nil))
+                      :mem-ptr? nil
+                      :check-canonicity t))
        ((when flg) (!!ms-fresh :wme-size-opt flg))
 
        (x86 (write-*sp proc-mode new-rsp x86))
@@ -698,8 +696,7 @@
   ;; #x9C: Op/En: NP
   :parents (one-byte-opcodes)
 
-  :guard-hints (("Goal" :in-theory (e/d (riml08 riml32) ())
-                       :cases ((equal proc-mode #.*64-bit-mode*))))
+  :guard-hints (("Goal" :in-theory (e/d (riml08 riml32) ())))
 
   :returns (x86 x86p
                 :hyp (x86p x86)
@@ -737,12 +734,13 @@
        ;; Update the x86 state:
        ((mv flg x86)
         (wme-size-opt proc-mode operand-size
-                  (the (signed-byte #.*max-linear-address-size*) new-rsp)
+                  new-rsp
                   #.*ss*
                   eflags
                   (alignment-checking-enabled-p x86)
                   x86
-                  :mem-ptr? nil))
+                  :mem-ptr? nil
+                  :check-canonicity t))
        ((when flg) (!!ms-fresh :wme-size-opt flg))
        (x86 (write-*sp proc-mode new-rsp x86))
        (x86 (write-*ip proc-mode temp-rip x86)))

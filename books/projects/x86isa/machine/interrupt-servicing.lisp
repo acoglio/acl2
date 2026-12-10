@@ -65,7 +65,8 @@
        (rsp (read-*sp proc-mode x86))
        ((mv flg new-rsp) (add-to-*sp proc-mode rsp (- size) x86))
        ((when flg) (!!fault-fresh :ss 0 :call flg)) ;; #SS(0)
-       ((mv flg x86) (wme-size-opt proc-mode size new-rsp #.*ss* val check-alignment? x86))
+       ((mv flg x86) (wme-size-opt proc-mode size new-rsp #.*ss* val check-alignment? x86
+                                   :check-canonicity t))
        ((when flg) (!!ms-fresh :stack-writing-error flg))
        (x86 (write-*sp proc-mode new-rsp x86)))
       x86))

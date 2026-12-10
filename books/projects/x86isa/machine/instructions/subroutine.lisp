@@ -135,14 +135,15 @@
         (if (equal proc-mode #.*64-bit-mode*)
             (wime-size-opt
              #.*64-bit-mode* addr-size
-             (the (signed-byte #.*max-linear-address-size*) new-rsp)
+             new-rsp
              #.*ss*
              next-rip
              (alignment-checking-enabled-p x86)
-             x86)
+             x86
+             :check-canonicity t)
           (wme-size-opt
            proc-mode addr-size
-           (the (signed-byte #.*max-linear-address-size*) new-rsp)
+           new-rsp
            #.*ss*
            ;; the following coercions (N16 and N32) should not be
            ;; necessary, but they make the guard proofs easier for now:
@@ -354,7 +355,7 @@
                ((the (integer 2 8) operand-size)
                 (select-operand-size proc-mode nil rex-byte nil 0 t t t x86))
 
-               ((mv flg (the (signed-byte #.*max-linear-address-size*) new-rsp) x86)
+               ((mv flg (the (signed-byte 64) new-rsp) x86)
                 (if (not (equal opcode #xC2))
                   (b* (((mv flg1 new-rsp)
                         (add-to-*sp proc-mode rsp operand-size x86))
@@ -429,7 +430,8 @@
                   (b* (((mv flg cs-selector x86)
                         (rme-size-opt
                           proc-mode operand-size new-rsp #.*ss* :r check-alignment? x86
-                          :mem-ptr? nil))
+                          :mem-ptr? nil
+                          :check-canonicity t))
                        ((when flg)
                         (b* ((x86 (cond
                                     ((and (consp flg) (eql (car flg) :non-canonical-address))
@@ -639,7 +641,8 @@
                                          :r
                                          check-alignment?
                                          x86
-                                         :mem-ptr? nil))
+                                         :mem-ptr? nil
+                                         :check-canonicity t))
          ((when flg) (mv flg 0 x86))
          ;; push it, i.e. rsp := rsp - operand-size and [rsp] := val
          ((mv flg (the (signed-byte 64) rsp))
@@ -652,7 +655,8 @@
                                      val
                                      check-alignment?
                                      x86
-                                     :mem-ptr? nil))
+                                     :mem-ptr? nil
+                                     :check-canonicity t))
          ((when flg) (mv flg 0 x86)))
       (x86-enter-copy-nested-frame-pointers proc-mode
                                             (- count 1)
@@ -792,7 +796,8 @@
                                    rbp
                                    check-alignment?
                                    x86
-                                   :mem-ptr? nil))
+                                   :mem-ptr? nil
+                                   :check-canonicity t))
        ;; The COND below is analogous to the one after the nesting block
        ;; further down (see the comment there about the possible errors),
        ;; with two differences:
@@ -851,7 +856,8 @@
                                                     frame-temp)
                                            check-alignment?
                                            x86
-                                           :mem-ptr? nil))
+                                           :mem-ptr? nil
+                                           :check-canonicity t))
                ((when flg) (mv flg rsp x86)))
             (mv nil rsp x86))))
        ;; In the COND below:
