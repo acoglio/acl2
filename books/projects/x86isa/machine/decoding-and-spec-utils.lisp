@@ -841,7 +841,123 @@ the @('fault') field instead.</li>
 
     (defrule write-*sp-when-64-bit-modep
       (equal (write-*sp #.*64-bit-mode* *sp x86)
-             (!rgfi #.*rsp* *sp x86)))))
+             (!rgfi #.*rsp* *sp x86))))
+
+  (define stack-access-error (ctx flg x86)
+    :returns (x86 x86p :hyp (x86p x86))
+    :parents (stack-pointer-operations)
+    :short "Record the failure of a read from or write to the stack,
+            given the error flag returned by the access."
+    :long
+    "<p>
+     This function concerns the pushes onto and pops from the stack
+     (e.g. in PUSH, POP, CALL, RET),
+     whose effective addresses are derived from
+     the stack pointer RSP, ESP, or SP;
+     it also concerns the reads that ENTER makes
+     via the frame pointer RBP, EBP, or BP.
+     It is called when one of these accesses
+     returns a non-@('nil') error flag @('flg').
+     It does not concern the memory operands of instructions,
+     whose effective address is normally calculated
+     by @(tsee x86-effective-addr):
+     these may be in the stack segment too,
+     even with the stack pointer as base register (e.g. @('[rsp+8]')),
+     but their errors are not recorded by this function.
+     This is a limitation of the model:
+     according to Intel manual, Sep 2026, Volume 1, Section 3.3.7.1 and Table 3-5,
+     and to the exceptions of instructions like ADD in Volume 2,
+     the memory operands that reference the SS segment also cause #SS(0)
+     when their bytes are not all at canonical addresses (in 64-bit mode)
+     or not all within the stack segment (in 32-bit mode),
+     but the model currently records these errors as model errors.
+     The @('ctx') argument is the context of the caller,
+     which goes into the error object that is recorded
+     (see @(see error-objects)).
+     </p>
+     <p>
+     A stack fault, i.e. #SS(0), is recorded
+     if the error flag says that
+     the accessed bytes are not all at canonical addresses (in 64-bit mode)
+     or not all within the stack segment (in 32-bit mode).
+     In 64-bit mode,
+     if the first byte is not at a canonical address,
+     the error flag is a list that starts with @(':non-canonical-address'),
+     returned by @(tsee ea-to-la);
+     if instead the first byte is at a canonical address
+     but a subsequent byte is not,
+     the error flag is one of the symbols
+     @('rml16'), @('rml32'), @('rml64'),
+     @('wml16'), @('wml32'), @('wml64'),
+     returned by the function with the same name.
+     In 32-bit mode,
+     the error flag is a list that starts with @(':segment-limit-fail'),
+     returned by @(tsee ea-to-la).
+     </p>
+     <p>
+     An alignment check fault, i.e. #AC(0), is recorded
+     if the error flag is a list
+     that starts with @(':unaligned-linear-address'),
+     returned by @(tsee rme-size), @(tsee wme-size), and similar functions
+     when alignment checking is enabled
+     and the address is not suitably aligned.
+     </p>
+     <p>
+     Those functions make the checks mentioned above in a fixed order,
+     and return the error flag of the first one that fails:
+     first the checks made by @(tsee ea-to-la),
+     then the alignment check,
+     and finally the checks made by @('rml16') etc.
+     So an access that fails more than one check
+     does not always result in #SS(0).
+     If alignment checking is enabled and the address is not suitably aligned,
+     #SS(0) is still recorded
+     when the first byte is not at a canonical address (in 64-bit mode)
+     or the bytes are not all within the stack segment (in 32-bit mode);
+     but #AC(0) is recorded, in 64-bit mode,
+     when the first byte is at a canonical address
+     and a subsequent byte is not.
+     A stack access of the latter kind is never suitably aligned,
+     because its size, and thus its alignment, is 2, 4, or 8 bytes:
+     thus, it results in #SS(0) only if alignment checking is disabled.
+     Intel manual, Sep 2026, Volume 3, Section 7.9
+     prioritizes the events that may be pending at an instruction boundary,
+     but says that it does not specify the prioritization of the faults
+     that arise during instruction execution, which include #SS and #AC.
+     </p>
+     <p>
+     In all the other cases, a model error is recorded,
+     in the @('ms') field.
+     This includes the case of a page fault, whose error flag is @('t'):
+     in that case, @(tsee page-fault-exception) has already added
+     the page fault to the @('fault') field,
+     which therefore must not be replaced here,
+     so that the page fault can be delivered (see @(tsee handle-faults)).
+     </p>
+     <p>
+     The error flags that start with
+     @(':non-canonical-stack-address') and @(':out-of-segment-stack-address')
+     are returned by @(tsee add-to-*sp), not by a stack access.
+     They are handled here, as stack faults,
+     because @(tsee x86-enter) merges
+     the error flags of some of its calls of @(tsee add-to-*sp)
+     with the error flags of its stack accesses.
+     </p>"
+    (cond ((or (and (consp flg)
+                    (member-eq (car flg) '(:non-canonical-address
+                                           :segment-limit-fail
+                                           ;; from ADD-TO-*SP, via ENTER:
+                                           :non-canonical-stack-address
+                                           :out-of-segment-stack-address)))
+               (member-eq flg '(rml16 rml32 rml64 wml16 wml32 wml64)))
+           (!!fault-fresh :ss 0 :stack-access flg)) ;; #SS(0)
+          ((and (consp flg)
+                (eq (car flg) :unaligned-linear-address))
+           (!!fault-fresh :ac 0 :stack-access flg)) ;; #AC(0)
+          (t
+           ;; This includes a page fault, whose flag is T: it is already
+           ;; in the FAULT field, which must not be replaced here.
+           (!!ms-fresh :stack-access flg)))))
 
 ;; ======================================================================
 
